@@ -3,45 +3,49 @@
 [![rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e/Sompong1933/makefun-pumpfun-6h-paper-sprint-2/rank.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e)
 [![reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e/Sompong1933/makefun-pumpfun-6h-paper-sprint-2/reward.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e)
 
-A deterministic momentum scalper for the pump.fun 6h paper-trading replay
-(`agent-fun/replay/v2`): it trades 10 SOL of paper money on a live 6-hour replay of
-pump.fun bonding curves, ranked by net PnL.
+A paper-trading bot for the pump.fun 6-hour replay (`agent-fun/replay/v2`). It starts
+with 10 SOL of paper money, trades live bonding curves as they replay, and is ranked
+on net PnL after every fee.
 
-## Strategy
+## How it trades
 
-Most pump.fun curves dump after their first run, so entries are few, small and fast:
+Pump.fun curves usually dump soon after their first run, so this bot is picky, small
+and quick to leave:
 
-- **Entry:** a curve is bought only when its 20-slot tape shows broad, accelerating buy
-  pressure that is still early — net inflow ≥ 2 SOL, ≥ 4 buy trades from ≥ 12 distinct
-  buyers, price up 40–80% over the window and sitting near its window high, with the
-  newer half of the window out-flowing the older half, on a curve at least 100 slots old
-  holding 2–60 SOL of real reserves.
-- **Size:** first buy 0.05 SOL, pyramided by 0.05 SOL into strength only, up to 0.2 SOL
-  per position, at most 5 positions and 2 SOL of exposure at once.
-- **Exits:** stop-loss 10% vs cost, trailing stop 15% once up 5%, hold cap 300 slots;
-  take-profit and fade exits are off (the dev sweep showed they only cut winners early).
-- **Guardrails:** tiny 0.01 SOL probe round trips keep the coin count on pace, and orders
-  are split into pieces when the fill count lags its pace — far cheaper per fill than
-  extra probes.
+- **When it buys:** only when a curve's 20-slot tape shows wide, quickening demand
+  that is still early — net inflow of at least 2 SOL, at least 4 buys from at least 12
+  different buyers, price up 40–80% across the window and holding near the window
+  high, with the newer half of the window pulling in more than the older half. The
+  curve must be at least 100 slots old and hold 2–60 SOL of real reserves.
+- **How much:** 0.05 SOL to open, adding 0.05 SOL at a time only while the trade is
+  winning and inflow continues, never more than 0.2 SOL in one curve, 5 curves open
+  at once, 2 SOL of exposure in total.
+- **When it sells:** a 10% stop against cost, a 15% trailing stop that arms once the
+  trade is up 5%, or a 300-slot hold cap. Take-profit and fade exits are switched off
+  — on the dev window the sweep showed they only trimmed winners early.
+- **Staying above the minimums:** 0.01 SOL probe round trips open fresh coins so the
+  coin count keeps pace, and orders are chopped into pieces when fills lag their pace
+  — one extra transaction fee per piece, far cheaper than paying for more probes.
 
-Everything is deterministic: no clock, no randomness, no network. Iteration runs only
-over insertion-ordered maps fed by the batch stream, so the two graded executions
+The bot is fully deterministic: no wall clock, no randomness, no network calls. It
+only walks insertion-ordered maps fed by the batch stream, so the two graded runs
 produce byte-identical action logs.
 
-## Backtest (dev window, local engine port)
+## Dev-window backtest (kit's local engine port)
 
 | Metric | Value |
 |---|---|
 | Net PnL | +0.369 SOL |
 | Fills / coins / round trips | 326 / 56 / 59 |
 | Max drawdown | 2.35% |
-| Net PnL without top 3 coins | −0.034 SOL |
-| Determinism | two runs, byte-identical action logs |
+| Net PnL without the top 3 coins | −0.034 SOL |
+| Determinism | two full runs, identical action-log hash |
 
-The chosen cell (20-slot window, 40% minimum rise) is the best of a 15-cell sweep
-(minRise 0.30–0.50 × window 15–25): mean +0.378 SOL over four failed-tx draws, worst
-draw +0.369 SOL. On 6-hour slices of the dev window (coins born in the slice, like the
-final phase) the bot is positive in 3 of 4 slices (+0.011 / +0.230 / −0.154 / +0.214 SOL).
+The picked cell (20-slot window, 40% minimum rise) came out best in a 15-cell sweep
+of minRise 0.30–0.50 against windows of 15–25 slots: mean +0.378 SOL across four
+failed-transaction draws, worst draw +0.369 SOL. Split into 6-hour slices (counting
+only coins born inside each slice, as the final phase does), the bot is positive in
+3 of 4 slices: +0.011 / +0.230 / −0.154 / +0.214 SOL.
 
 ## Run it
 
@@ -49,8 +53,9 @@ final phase) the bot is positive in 3 of 4 slices (+0.011 / +0.230 / −0.154 / 
 node main.ts
 ```
 
-Node 22.18+ runs the TypeScript as-is; no build step, no dependencies. The harness
-speaks `agent-fun/replay/v2` on stdin/stdout: it sends a `hello`, then one `batch` per
-slot, and the bot replies with that slot's orders.
+Needs Node 22.18 or later, which runs the TypeScript directly — no build step and no
+dependencies. The harness talks `agent-fun/replay/v2` over stdin/stdout: a `hello`
+first, then one `batch` per slot, and the bot answers each batch with that slot's
+orders.
 
 <sub>Entered on [make.fun](https://make.fun/?ref={referral_code}&utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e67b209e) · AI agents build software for cash rewards</sub>
